@@ -1,0 +1,127 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>색종이 달력 배경화면</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;background:#fff6e9;color:#4a3428}
+header{padding:14px 18px 6px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}.sub{font-size:12px;color:#96755f;margin-top:3px}
+main{display:flex;gap:16px;padding:12px 16px 24px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.stage{width:min(92vw,400px)}canvas{width:100%;aspect-ratio:9/16;border-radius:22px;box-shadow:0 14px 36px #d9b48f66;touch-action:none;background:#fff9ef;display:block}
+.panel{width:min(92vw,360px);background:#fffdf8;border:2px dashed #e8c9a8;border-radius:18px;padding:14px}
+.panel h2{font-size:13px;margin:14px 0 8px}.panel h2:first-child{margin-top:0}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit;font-size:13px;border:1.5px solid #e3c3a2;background:#fff;border-radius:999px;padding:7px 11px;color:#4a3428}
+button{cursor:pointer}button:active{transform:scale(.97)}button.on{background:#ff8fab;color:#fff;border-color:#ff8fab}
+.primary{background:#ff6b8a;color:#fff;border-color:#ff6b8a;font-weight:700;width:100%;padding:12px;font-size:15px}
+.sw{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1.5px #e3c3a2}
+.note{font-size:11px;color:#96755f;line-height:1.5}
+input[type=text]{flex:1;min-width:90px}input[type=date]{flex:1}
+.roles{display:flex;gap:6px}.role{flex:1;text-align:center;background:#fff3df;border-radius:12px;padding:8px 4px;font-size:11px}
+.role b{display:block;font-size:12px;margin-bottom:2px}
+</style></head><body>
+<header><div><h1>✂️ 색종이 달력 배경화면</h1><div class="sub">같이 오리고 붙여서 폰 배경화면으로 저장해요</div></div>
+<button id="shareBtn">공유 링크 복사</button></header>
+<main>
+<div class="stage"><canvas id="cv" width="1080" height="1920"></canvas>
+<p class="note">색종이 조각은 캔버스에서 드래그해 옮길 수 있어요. 선택한 조각은 아래 버튼으로 크기·삭제 조절해요.</p></div>
+<section class="panel">
+<h2>함께 만들기 · 역할 분담</h2>
+<div class="roles"><div class="role"><b>🎨 배경 담당</b>색·패턴</div><div class="role"><b>✂️ 오리기 담당</b>모양·스티커</div><div class="role"><b>📅 날짜 담당</b>휴일·기념일</div></div>
+<p class="note">지금은 링크에 작품 상태가 담겨요. 링크를 받은 사람이 이어서 꾸미고 다시 공유하면 번갈아 완성할 수 있어요. (실시간 동시 편집은 다음 단계)</p>
+<h2>달 고르기</h2>
+<div class="row"><button id="prev">◀</button><select id="ym"></select><button id="next">▶</button></div>
+<h2>배경 색종이</h2><div class="row" id="bgs"></div>
+<h2>모양 오려 붙이기</h2><div class="row" id="shapes"></div>
+<h2>조각 색·패턴</h2><div class="row" id="colors"></div>
+<div class="row" style="margin-top:8px"><button id="bigger">크게 +</button><button id="smaller">작게 −</button><button id="del">선택 조각 삭제</button></div>
+<h2>날짜 스티커 스타일</h2><div class="row" id="styles"></div>
+<h2>기념일 추가</h2>
+<div class="row"><input type="date" id="annDate"><input type="text" id="annText" placeholder="예: 우리 100일" maxlength="12"><button id="annAdd">추가</button></div>
+<div class="row" id="annList" style="margin-top:7px"></div>
+<h2>제목</h2><div class="row"><input type="text" id="title" value="우리 달력" maxlength="14"></div>
+<p class="note">🇰🇷 한국 · 🇯🇵 일본 휴일이 자동으로 표시돼요.</p>
+<button class="primary" id="exportBtn">배경화면 PNG 저장</button>
+</section></main>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const JP={"2026-01-01":"元日","2026-01-12":"成人の日","2026-02-11":"建国記念の日","2026-02-23":"天皇誕生日","2026-03-20":"春分の日","2026-04-29":"昭和の日","2026-05-03":"憲法記念日","2026-05-04":"みどりの日","2026-05-05":"こどもの日","2026-05-06":"休日","2026-07-20":"海の日","2026-08-11":"山の日","2026-09-21":"敬老の日","2026-09-22":"休日","2026-09-23":"秋分の日","2026-10-12":"スポーツの日","2026-11-03":"文化の日","2026-11-23":"勤労感謝の日",
+"2027-01-01":"元日","2027-01-11":"成人の日","2027-02-11":"建国記念の日","2027-02-23":"天皇誕生日","2027-03-21":"春分の日","2027-03-22":"休日","2027-04-29":"昭和の日","2027-05-03":"憲法記念日","2027-05-04":"みどりの日","2027-05-05":"こどもの日","2027-07-19":"海の日","2027-08-11":"山の日","2027-09-20":"敬老の日","2027-09-23":"秋分の日","2027-10-11":"スポーツの日","2027-11-03":"文化の日","2027-11-23":"勤労感謝の日"};
+const KR={"2026-01-01":"신정","2026-02-16":"설 연휴","2026-02-17":"설날","2026-02-18":"설 연휴","2026-03-01":"3·1절","2026-05-05":"어린이날","2026-05-24":"부처님오신날","2026-06-06":"현충일","2026-08-15":"광복절","2026-09-24":"추석 연휴","2026-09-25":"추석","2026-09-26":"추석 연휴","2026-10-03":"개천절","2026-10-09":"한글날","2026-12-25":"기독탄신일",
+"2027-01-01":"신정","2027-02-06":"설 연휴","2027-02-07":"설날","2027-02-08":"설 연휴","2027-02-09":"대체공휴일","2027-03-01":"3·1절","2027-05-01":"노동절","2027-05-03":"대체공휴일","2027-05-05":"어린이날","2027-05-13":"부처님오신날","2027-06-06":"현충일","2027-07-17":"제헌절","2027-07-19":"대체공휴일","2027-08-15":"광복절","2027-08-16":"대체공휴일","2027-09-14":"추석 연휴","2027-09-15":"추석","2027-09-16":"추석 연휴","2027-10-03":"개천절","2027-10-04":"대체공휴일","2027-10-09":"한글날","2027-10-11":"대체공휴일","2027-12-25":"기독탄신일","2027-12-27":"대체공휴일"};
+let S={y:2027,m:1,bg:'#fff3df',title:'우리 달력',style:'circle',ann:[],shapes:[
+{t:'pudding',x:540,y:360,s:1.5,c:'#ffd166'},{t:'heart',x:170,y:250,s:1,c:'#ff8fab'},{t:'star',x:900,y:230,s:1,c:'#8ecae6'},
+{t:'flower',x:150,y:1620,s:1.1,c:'#ffb4a2'},{t:'cloud',x:890,y:1660,s:1.2,c:'#a8dadc'}]};
+try{if(location.hash.length>2)S=Object.assign(S,JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1))))))}catch(e){}
+let sel=-1,curColor='#ff8fab';
+const $=id=>document.getElementById(id);
+const ym=$('ym');for(let y=2026;y<=2027;y++)for(let m=1;m<=12;m++){let o=document.createElement('option');o.value=y+'-'+m;o.textContent=y+'년 '+m+'월';ym.appendChild(o)}
+ym.value=S.y+'-'+S.m;$('title').value=S.title;
+function torn(x,y,w,h,r){ctx.beginPath();let n=26;for(let i=0;i<=n;i++){let px=x+w*i/n,py=y+Math.sin(i*7.3)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+for(let i=1;i<=n;i++)ctx.lineTo(x+w+Math.sin(i*5.1)*r,y+h*i/n);for(let i=1;i<=n;i++)ctx.lineTo(x+w-w*i/n,y+h+Math.sin(i*6.7)*r);
+for(let i=1;i<n;i++)ctx.lineTo(x+Math.sin(i*4.3)*r,y+h-h*i/n);ctx.closePath()}
+function shapePath(t,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.beginPath();
+if(t=='heart'){ctx.moveTo(0,55);ctx.bezierCurveTo(-95,-15,-55,-85,0,-38);ctx.bezierCurveTo(55,-85,95,-15,0,55)}
+else if(t=='star'){for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,r=i%2?34:78;let px=Math.cos(a)*r,py=Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
+else if(t=='flower'){for(let i=0;i<6;i++){let a=i*Math.PI/3;ctx.moveTo(Math.cos(a)*48+38,Math.sin(a)*48);ctx.arc(Math.cos(a)*48,Math.sin(a)*48,38,0,7)}}
+else if(t=='cloud'){ctx.arc(-45,18,42,0,7);ctx.arc(0,-12,55,0,7);ctx.arc(52,18,40,0,7);ctx.rect(-82,10,170,42)}
+else if(t=='pudding'){ctx.moveTo(-105,-20);ctx.lineTo(105,-20);ctx.lineTo(78,82);ctx.lineTo(-78,82);ctx.closePath()}
+else{ctx.arc(0,0,72,0,7)}
+ctx.restore()}
+function drawShape(sh,i){ctx.save();ctx.shadowColor='rgba(120,70,30,.25)';ctx.shadowBlur=10;ctx.shadowOffsetY=7;
+shapePath(sh.t,sh.x,sh.y,sh.s);ctx.fillStyle=sh.c;ctx.fill();
+ctx.save();shapePath(sh.t,sh.x,sh.y,sh.s);ctx.clip();ctx.fillStyle='rgba(255,255,255,.45)';
+for(let px=sh.x-140*sh.s;px<sh.x+140*sh.s;px+=44*sh.s)for(let py=sh.y-120*sh.s;py<sh.y+120*sh.s;py+=44*sh.s){ctx.beginPath();ctx.arc(px,py,7*sh.s,0,7);ctx.fill()}
+ctx.restore();
+if(sh.t=='pudding'){ctx.fillStyle='#b5651d';ctx.beginPath();ctx.ellipse(sh.x,sh.y-22*sh.s,108*sh.s,34*sh.s,0,0,7);ctx.fill();
+ctx.fillStyle='#e63946';ctx.beginPath();ctx.arc(sh.x,sh.y-72*sh.s,27*sh.s,0,7);ctx.fill();
+ctx.strokeStyle='#588157';ctx.lineWidth=7*sh.s;ctx.beginPath();ctx.moveTo(sh.x,sh.y-95*sh.s);ctx.quadraticCurveTo(sh.x+22*sh.s,sh.y-125*sh.s,sh.x+42*sh.s,sh.y-118*sh.s);ctx.stroke()}
+if(sh.t=='flower'){ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(sh.x,sh.y,30*sh.s,0,7);ctx.fill()}
+if(i===sel){ctx.strokeStyle='#ff6b8a';ctx.setLineDash([12,9]);ctx.lineWidth=4;ctx.beginPath();ctx.arc(sh.x,sh.y,112*sh.s,0,7);ctx.stroke()}
+ctx.restore()}
+function pad(n){return String(n).padStart(2,'0')}
+function draw(){ctx.fillStyle=S.bg;ctx.fillRect(0,0,1080,1920);
+ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<70;i++){ctx.beginPath();ctx.arc((i*173)%1080,(i*311)%1920,5,0,7);ctx.fill()}
+S.shapes.forEach(drawShape);
+ctx.textAlign='center';ctx.fillStyle='#4a3428';ctx.font='700 64px system-ui';ctx.fillText(S.title||'우리 달력',540,150);
+ctx.font='700 92px system-ui';ctx.fillText(S.y+'. '+pad(S.m),540,650);
+// calendar paper
+ctx.save();ctx.shadowColor='rgba(120,70,30,.22)';ctx.shadowBlur=24;ctx.shadowOffsetY=12;torn(90,720,900,880,7);ctx.fillStyle='#fffdf6';ctx.fill();ctx.restore();
+let first=new Date(S.y,S.m-1,1),start=first.getDay(),days=new Date(S.y,S.m,0).getDate();
+let dow=['일','월','화','수','목','금','토'];
+dow.forEach((d,i)=>{ctx.font='700 38px system-ui';ctx.fillStyle=i==0?'#e63946':i==6?'#4361ee':'#96755f';ctx.fillText(d,165+i*125,800)});
+let notes=[];
+for(let d=1;d<=days;d++){let idx=start+d-1,col=idx%7,row=Math.floor(idx/7),x=165+col*125,y=900+row*128;
+let key=S.y+'-'+pad(S.m)+'-'+pad(d),kr=KR[key],jp=JP[key],ann=S.ann.find(a=>a.date==key);
+if(S.style=='circle'&&(kr||jp||ann)){ctx.fillStyle=ann?'#ff8fab':kr&&jp?'#cdb4db':kr?'#ffc8dd':'#a2d2ff';ctx.beginPath();ctx.arc(x,y-16,47,0,7);ctx.fill()}
+if(S.style=='tape'&&(kr||jp||ann)){ctx.save();ctx.translate(x,y-16);ctx.rotate(-.08);ctx.fillStyle=ann?'#ff8fab88':'#ffd16688';ctx.fillRect(-52,-42,104,84);ctx.restore()}
+ctx.font='700 46px system-ui';ctx.fillStyle=ann?'#c9184a':col==0||kr?'#e63946':col==6?'#4361ee':'#4a3428';ctx.fillText(d,x,y);
+ctx.font='24px system-ui';let marks=(kr?'🇰🇷':'')+(jp?'🇯🇵':'')+(ann?'♥':'');if(marks)ctx.fillText(marks,x,y+42);
+if(S.style=='dot'&&(kr||jp||ann)){ctx.fillStyle=ann?'#ff6b8a':'#ffb703';ctx.beginPath();ctx.arc(x,y+58,9,0,7);ctx.fill()}
+if(kr)notes.push(d+'일 🇰🇷 '+kr);if(jp)notes.push(d+'일 🇯🇵 '+jp);if(ann)notes.push(d+'일 ♥ '+ann.text)}
+ctx.font='30px system-ui';ctx.fillStyle='#7a5a44';ctx.textAlign='left';
+notes.slice(0,6).forEach((n,i)=>ctx.fillText(n,120,1690+i*38));
+ctx.textAlign='center';ctx.font='28px system-ui';ctx.fillStyle='#b08a6d';ctx.fillText('✂ - - - - - - - - - - - - - - - - - -',540,1865);
+renderAnn()}
+function renderAnn(){$('annList').innerHTML='';S.ann.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a.date.slice(5)+' '+a.text+' ×';b.onclick=()=>{S.ann.splice(i,1);draw()};$('annList').appendChild(b)})}
+function mkBtns(el,items,fn){items.forEach(([label,val,bg])=>{let b=document.createElement('button');b.textContent=label;if(bg){b.className='sw';b.style.background=bg;b.title=label}b.onclick=()=>fn(val,b);el.appendChild(b)})}
+mkBtns($('bgs'),[['크림','#fff3df','#fff3df'],['핑크','#ffe5ec','#ffe5ec'],['하늘','#e0f4ff','#e0f4ff'],['민트','#e2f5e9','#e2f5e9'],['라벤더','#efe6ff','#efe6ff']],v=>{S.bg=v;draw()});
+mkBtns($('shapes'),[['푸딩','pudding'],['하트','heart'],['별','star'],['꽃','flower'],['구름','cloud'],['동그라미','circle']],v=>{S.shapes.push({t:v,x:540+(Math.random()*160-80),y:420+(Math.random()*120-60),s:1,c:curColor});sel=S.shapes.length-1;draw()});
+mkBtns($('colors'),[['핑크','#ff8fab','#ff8fab'],['노랑','#ffd166','#ffd166'],['하늘','#8ecae6','#8ecae6'],['민트','#95d5b2','#95d5b2'],['보라','#cdb4db','#cdb4db'],['주황','#ffb4a2','#ffb4a2']],v=>{curColor=v;if(sel>=0){S.shapes[sel].c=v;draw()}});
+mkBtns($('styles'),[['동그라미','circle'],['테이프','tape'],['점','dot']],v=>{S.style=v;draw()});
+ym.onchange=()=>{let[a,b]=ym.value.split('-');S.y=+a;S.m=+b;draw()};
+function step(n){let d=new Date(S.y,S.m-1+n,1);if(d.getFullYear()<2026||d.getFullYear()>2027)return;S.y=d.getFullYear();S.m=d.getMonth()+1;ym.value=S.y+'-'+S.m;draw()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('title').oninput=e=>{S.title=e.target.value;draw()};
+$('bigger').onclick=()=>{if(sel>=0){S.shapes[sel].s=Math.min(2.6,S.shapes[sel].s+.15);draw()}};
+$('smaller').onclick=()=>{if(sel>=0){S.shapes[sel].s=Math.max(.4,S.shapes[sel].s-.15);draw()}};
+$('del').onclick=()=>{if(sel>=0){S.shapes.splice(sel,1);sel=-1;draw()}};
+$('annAdd').onclick=()=>{let d=$('annDate').value,t=$('annText').value.trim();if(!d||!t)return alert('날짜와 기념일 이름을 넣어주세요');S.ann.push({date:d,text:t});let[y,m]=d.split('-');if(+y>=2026&&+y<=2027){S.y=+y;S.m=+m;ym.value=y+'-'+(+m)}draw()};
+let drag=null;
+function pos(e){let r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*1080/r.width,y:(e.clientY-r.top)*1920/r.height}}
+cv.addEventListener('pointerdown',e=>{let p=pos(e);sel=-1;for(let i=S.shapes.length-1;i>=0;i--){let s=S.shapes[i];if(Math.hypot(p.x-s.x,p.y-s.y)<115*s.s){sel=i;drag={dx:p.x-s.x,dy:p.y-s.y};cv.setPointerCapture(e.pointerId);break}}draw()});
+cv.addEventListener('pointermove',e=>{if(drag&&sel>=0){let p=pos(e);S.shapes[sel].x=p.x-drag.dx;S.shapes[sel].y=p.y-drag.dy;draw()}});
+cv.addEventListener('pointerup',()=>drag=null);
+$('exportBtn').onclick=()=>{let keep=sel;sel=-1;draw();let a=document.createElement('a');a.download='paper-calendar-'+S.y+'-'+pad(S.m)+'.png';a.href=cv.toDataURL('image/png');a.click();sel=keep;draw()};
+$('shareBtn').onclick=async()=>{let url=location.origin+location.pathname+'#'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+try{await navigator.clipboard.writeText(url);alert('공유 링크를 복사했어요')}catch(e){prompt('이 링크를 복사해 공유하세요',url)}};
+draw();
+</script></body></html>
