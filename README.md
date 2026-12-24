@@ -4,9 +4,9 @@
 
 ## 배포 파일
 
-`index.html`, `studio.css`, `calendar.js`, `social-card.png` 네 파일을 같은 디렉터리에 배치합니다. 빌드나 환경변수가 필요하지 않습니다. Vercel에서는 정적 사이트(Other)로 이 디렉터리를 제공하면 됩니다. HTTPS에서 클립보드와 기기 기본 공유 기능을 사용할 수 있습니다.
+`index.html`, `studio.css`, `calendar.js`, `social-card.jpg` 네 파일을 같은 디렉터리에 배치합니다. 빌드나 환경변수가 필요하지 않습니다. Vercel에서는 정적 사이트(Other)로 이 디렉터리를 제공하면 됩니다. HTTPS에서 클립보드와 기기 기본 공유 기능을 사용할 수 있습니다.
 
-링크 미리보기 이미지의 절대 주소는 기존 도메인 `https://paper.inckimq.app/social-card.png`입니다. 다른 도메인으로 배포하면 `index.html`의 `og:image`를 해당 공개 이미지 주소로 변경합니다.
+링크 미리보기 이미지의 절대 주소는 기존 도메인 `https://paper.inckimq.app/social-card.jpg`입니다. 다른 도메인으로 배포하면 `index.html`의 `og:image`를 해당 공개 이미지 주소로 변경합니다.
 
 ## 사용 흐름
 
